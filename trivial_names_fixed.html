@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#7c3aed">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Тривиальные названия — химия</title>
+<script src="https://cdn.jsdelivr.net/npm/smiles-drawer@2.1.7/dist/smiles-drawer.min.js"></script>
+<style>
+:root {
+  --primary:#7c3aed; --primary-dark:#6d28d9; --success:#10b981; --error:#ef4444;
+  --bg:#f5f5f7; --card:#fff; --text:#1a1a1a; --muted:#6b7280; --border:#e5e7eb;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button,input{font:inherit}button{cursor:pointer;border:0;background:none;color:inherit}
+.screen{display:none;height:100dvh;width:100%}.screen.active{display:flex;flex-direction:column}
+#menu-screen{padding:16px;gap:6px;overflow-y:auto}
+h1{font-size:26px;font-weight:800;margin:8px 0 4px;background:linear-gradient(135deg,#7c3aed,#a855f7);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{color:var(--muted);font-size:14px;margin:0 0 8px;line-height:1.45}
+h2{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:14px 0 8px}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:9px 13px;border-radius:20px;background:#fff;border:1.5px solid var(--border);font-size:13px;font-weight:600;transition:.15s}.chip.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.menu-info{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--muted);font-size:12px;line-height:1.4}
+#start-btn{padding:16px;border-radius:14px;background:var(--primary);color:#fff;font-size:17px;font-weight:700;box-shadow:0 4px 12px rgba(124,58,237,.3);margin-top:16px}
+#history-btn{padding:12px;border-radius:14px;background:#fff;color:var(--text);font-size:15px;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-top:4px}
+.header{display:flex;align-items:center;gap:10px;min-height:40px;flex-shrink:0}.icon-btn{width:40px;height:40px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.stats{margin-left:auto;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
+#task-screen{padding:10px;gap:8px}
+.task-card{background:linear-gradient(135deg,#0ea5e9,#38bdf8);border-radius:14px;padding:10px 16px;color:#fff;text-align:center;flex-shrink:0}
+.task-label{font-size:11px;opacity:.88;margin-bottom:3px}.task-name{font-size:19px;font-weight:700;line-height:1.2}
+#formula-wrap{flex:1 1 auto;width:100%;min-height:200px;position:relative;background:#fff;border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.06);overflow:hidden;display:flex;align-items:center;justify-content:center}
+#formula-svg{width:100%;height:100%;display:block}#formula-text{width:100%;min-width:0;height:100%;min-height:100%;display:flex;flex:1 1 100%;align-items:center;justify-content:center;font-size:clamp(26px,7vw,46px);font-weight:650;letter-spacing:.4px;text-align:center;padding:22px;line-height:1.5;overflow-wrap:anywhere;word-break:normal;color:#111827}#formula-wrap.inorganic-view #formula-text,#formula-wrap.mixture-view #formula-text{margin:0 auto;text-align:center;justify-content:center;align-items:center}
+#formula-caption{position:absolute;bottom:10px;left:12px;right:12px;color:#9ca3af;text-align:center;font-size:11px}
+.input-wrap{display:flex;gap:8px;flex-shrink:0}
+#answer-input{flex:1;min-width:0;padding:12px 14px;border:2px solid var(--border);border-radius:12px;font-size:16px;outline:none;font-family:inherit;color:var(--text);background:#fff;user-select:text;-webkit-user-select:text}
+#answer-input:focus{border-color:var(--primary)}#answer-input.correct{border-color:var(--success);background:#f0fdf4}#answer-input.wrong{border-color:var(--error);background:#fef2f2}#answer-input:disabled{opacity:.75}
+#check-btn{padding:12px 18px;border-radius:12px;background:var(--primary);color:#fff;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(124,58,237,.25)}#check-btn:disabled{background:#cbd5e1;box-shadow:none}
+.feedback{padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.55;flex-shrink:0}.feedback.correct{background:#f0fdf4;color:#065f46;border:1.5px solid #86efac}.feedback.wrong{background:#fef2f2;color:#991b1b;border:1.5px solid #fca5a5}.feedback[hidden]{display:none}
+.actions{display:flex;gap:8px;flex-shrink:0}.btn{flex:1;padding:14px 8px;border-radius:12px;font-size:15px;font-weight:600;text-align:center}.btn-primary{background:var(--primary);color:#fff;box-shadow:0 2px 8px rgba(124,58,237,.25)}.btn-secondary{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+#history-screen{padding:10px;gap:8px;overflow-y:auto}#history-list{display:flex;flex-direction:column;gap:8px}.history-item{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 1px 4px rgba(0,0,0,.06);border-left:4px solid var(--border)}.history-item.correct{border-left-color:var(--success)}.history-item.wrong{border-left-color:var(--error)}.history-mode{font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:700;letter-spacing:.5px;margin-bottom:4px}.history-task{font-size:13px;font-weight:600;margin-bottom:4px}.history-answer{font-size:12px;color:var(--muted);line-height:1.5}.history-time{font-size:11px;color:#9ca3af;margin-top:6px}
+.sources{font-size:11px;color:#9ca3af;line-height:1.45;margin:10px 2px 2px}.sources a{color:#7c3aed;text-decoration:none}
+@media(min-width:700px){#menu-screen,#task-screen,#history-screen{max-width:720px;margin:0 auto;width:100%}#formula-wrap{min-height:280px}}
+</style>
+</head>
+<body>
+<div class="screen active" id="menu-screen">
+  <h1>Тривиальные названия</h1>
+  <p class="subtitle">Тренажёр по школьной химии: узнавай органические и неорганические вещества по формуле или скелетной структуре.</p>
+  <h2>Что тренируем</h2>
+  <div class="filter-row" id="filters">
+    <button class="chip active" data-filter="all">Все вещества</button>
+    <button class="chip" data-filter="inorganic">Неорганика</button>
+    <button class="chip" data-filter="organic">Органика</button>
+  </div>
+  <div class="menu-info"><span>🧪</span><span id="pool-count">В базе —</span></div>
+  <button id="start-btn">Начать тренировку</button>
+  <button id="history-btn">📋 История ответов</button>
+  <div class="sources">Подборка собрана по школьным справочным таблицам и учебным пособиям. Для растворов, смесей и кристаллогидратов указано соответствующее состояние или состав. Источники: <a href="https://schoolpmr.info/wp-content/uploads/2025/01/himiya.-10-klass.-bazovyj-uroven.-uchebnik-dlya-obshheobrazovatelnyh-uchrezhdenij.pdf" target="_blank" rel="noopener">учебник химии, 10 класс</a>, <a href="https://media.fgosonline.ru/wp-content/uploads/2026/01/ege-2025.-himiya.-tematicheskij-trening_doronkin-v.n._2025.pdf" target="_blank" rel="noopener">справочник для ЕГЭ</a>, <a href="https://foxford.ru/wiki/himiya/klassifikatsiya-i-nomenklatura-neorganicheskih-veschestv" target="_blank" rel="noopener">таблицы Фоксфорда</a>.</div>
+</div>
+
+<div class="screen" id="task-screen">
+  <div class="header"><button class="icon-btn" id="back-btn">←</button><div class="stats" id="stats"></div></div>
+  <div class="task-card"><div class="task-label">Назови вещество по формуле или структуре:</div><div class="task-name" id="task-type">Тривиальное название</div></div>
+  <div id="formula-wrap">
+    <svg id="formula-svg" xmlns="http://www.w3.org/2000/svg" hidden></svg>
+    <div id="formula-text"></div>
+    <div id="formula-caption"></div>
+  </div>
+  <div class="input-wrap"><input id="answer-input" type="text" placeholder="Тривиальное название" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button id="check-btn">Проверить</button></div>
+  <div class="feedback" id="feedback" hidden></div>
+  <div class="actions"><button class="btn btn-secondary" id="reveal-btn">Показать ответ</button><button class="btn btn-primary" id="next-btn">Далее</button></div>
+</div>
+
+<div class="screen" id="history-screen">
+  <div class="header"><button class="icon-btn" id="history-back-btn">←</button><div class="stats" id="history-stats"></div></div>
+  <h2 style="margin:0 0 8px">История ответов</h2>
+  <div id="history-list"></div>
+  <div class="actions" style="margin-top:12px"><button class="btn" id="history-clear" style="background:#ef4444;color:#fff">Очистить историю</button></div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const HISTORY_KEY = 'school_trivial_history_v1';
+const PROGRESS_KEY = 'school_trivial_progress_v1';
+const SUB = {'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉'};
+
+// База опирается на школьные справочники; отдельные варианты названий перечислены как aliases.
+// type: organic — структурная формула через SMILES; inorganic/mixture — формульная запись.
+const COMPOUNDS = [
+  // НЕОРГАНИЧЕСКИЕ ВЕЩЕСТВА: газы, оксиды, минералы
+  {type:'inorganic',name:'угарный газ',aliases:['монооксид углерода','оксид углерода ii'],formula:'CO',systematic:'оксид углерода(II)'},
+  {type:'inorganic',name:'углекислый газ',aliases:['диоксид углерода','углекислота'],formula:'CO₂',systematic:'оксид углерода(IV)'},
+  {type:'inorganic',name:'сухой лёд',aliases:['сухой лед'],formula:'CO₂ (твёрдое состояние)',systematic:'твёрдый диоксид углерода'},
+  {type:'inorganic',name:'сернистый газ',aliases:['диоксид серы'],formula:'SO₂',systematic:'оксид серы(IV)'},
+  {type:'inorganic',name:'серный ангидрид',aliases:['триоксид серы'],formula:'SO₃',systematic:'оксид серы(VI)'},
+  {type:'inorganic',name:'веселящий газ',aliases:['закись азота'],formula:'N₂O',systematic:'оксид азота(I)'},
+  {type:'inorganic',name:'бурый газ',aliases:['диоксид азота'],formula:'NO₂',systematic:'оксид азота(IV)'},
+  {type:'mixture',name:'водяной газ',aliases:[],formula:'CO + H₂',systematic:'смесь оксида углерода(II) и водорода'},
+  {type:'mixture',name:'гремучий газ',aliases:['гремучая смесь'],formula:'2H₂ + O₂',systematic:'смесь водорода и кислорода'},
+  {type:'inorganic',name:'кремнезём',aliases:['кремнезем','кварц','песок'],formula:'SiO₂',systematic:'диоксид кремния'},
+  {type:'inorganic',name:'глинозём',aliases:['глинозем','корунд'],formula:'Al₂O₃',systematic:'оксид алюминия'},
+  {type:'inorganic',name:'негашёная известь',aliases:['негашеная известь','жжёная известь','жженая известь'],formula:'CaO',systematic:'оксид кальция'},
+  {type:'inorganic',name:'гашёная известь',aliases:['гашеная известь','пушонка'],formula:'Ca(OH)₂',systematic:'гидроксид кальция'},
+  {type:'inorganic',name:'известковая вода',aliases:[],formula:'Ca(OH)₂ (водный раствор)',systematic:'насыщенный раствор гидроксида кальция'},
+  {type:'inorganic',name:'известковое молоко',aliases:[],formula:'Ca(OH)₂ (взвесь в воде)',systematic:'суспензия гидроксида кальция'},
+  {type:'inorganic',name:'едкий натр',aliases:['каустическая сода','каустик'],formula:'NaOH',systematic:'гидроксид натрия'},
+  {type:'inorganic',name:'едкое кали',aliases:['каустический поташ'],formula:'KOH',systematic:'гидроксид калия'},
+  {type:'inorganic',name:'нашатырный спирт',aliases:['аммиачная вода'],formula:'NH₃ (водный раствор)',systematic:'водный раствор аммиака'},
+  {type:'inorganic',name:'баритовая вода',aliases:[],formula:'Ba(OH)₂ (водный раствор)',systematic:'раствор гидроксида бария'},
+  {type:'inorganic',name:'плавиковая кислота',aliases:[],formula:'HF (водный раствор)',systematic:'раствор фтороводорода'},
+  {type:'inorganic',name:'соляная кислота',aliases:['хлороводородная кислота'],formula:'HCl (водный раствор)',systematic:'раствор хлороводорода'},
+  {type:'inorganic',name:'олеум',aliases:[],formula:'H₂SO₄ · SO₃',systematic:'раствор SO₃ в концентрированной серной кислоте'},
+  {type:'mixture',name:'царская водка',aliases:[],formula:'HCl + HNO₃',systematic:'смесь соляной и азотной кислот'},
+  {type:'inorganic',name:'хлорная вода',aliases:[],formula:'Cl₂ (водный раствор)',systematic:'раствор хлора в воде'},
+  {type:'inorganic',name:'поваренная соль',aliases:['каменная соль','галит'],formula:'NaCl',systematic:'хлорид натрия'},
+  {type:'inorganic',name:'мел',aliases:['мрамор','известняк','кальцит'],formula:'CaCO₃',systematic:'карбонат кальция'},
+  {type:'inorganic',name:'гипс',aliases:[],formula:'CaSO₄ · 2H₂O',systematic:'дигидрат сульфата кальция'},
+  {type:'inorganic',name:'алебастр',aliases:['жжёный гипс','жженый гипс'],formula:'CaSO₄ · 0,5H₂O',systematic:'полугидрат сульфата кальция'},
+  {type:'inorganic',name:'ангидрит',aliases:[],formula:'CaSO₄',systematic:'сульфат кальция'},
+  {type:'inorganic',name:'доломит',aliases:[],formula:'CaMg(CO₃)₂',systematic:'карбонат кальция-магния'},
+  {type:'inorganic',name:'магнезит',aliases:[],formula:'MgCO₃',systematic:'карбонат магния'},
+  {type:'inorganic',name:'жжёная магнезия',aliases:['жженая магнезия'],formula:'MgO',systematic:'оксид магния'},
+  {type:'inorganic',name:'пирит',aliases:['железный колчедан','серный колчедан'],formula:'FeS₂',systematic:'дисульфид железа'},
+  {type:'inorganic',name:'медный купорос',aliases:[],formula:'CuSO₄ · 5H₂O',systematic:'пентагидрат сульфата меди(II)'},
+  {type:'inorganic',name:'железный купорос',aliases:[],formula:'FeSO₄ · 7H₂O',systematic:'гептагидрат сульфата железа(II)'},
+  {type:'inorganic',name:'цинковый купорос',aliases:[],formula:'ZnSO₄ · 7H₂O',systematic:'гептагидрат сульфата цинка'},
+  {type:'inorganic',name:'глауберова соль',aliases:['мирабилит'],formula:'Na₂SO₄ · 10H₂O',systematic:'декагидрат сульфата натрия'},
+  {type:'inorganic',name:'английская соль',aliases:['горькая соль'],formula:'MgSO₄ · 7H₂O',systematic:'гептагидрат сульфата магния'},
+  {type:'inorganic',name:'бертолетова соль',aliases:[],formula:'KClO₃',systematic:'хлорат калия'},
+  {type:'inorganic',name:'жёлтая кровяная соль',aliases:['желтая кровяная соль'],formula:'K₄[Fe(CN)₆] · 3H₂O',systematic:'тригидрат гексацианоферрата(II) калия'},
+  {type:'inorganic',name:'красная кровяная соль',aliases:[],formula:'K₃[Fe(CN)₆]',systematic:'гексацианоферрат(III) калия'},
+  {type:'inorganic',name:'нашатырь',aliases:[],formula:'NH₄Cl',systematic:'хлорид аммония'},
+  {type:'inorganic',name:'ляпис',aliases:['адский камень'],formula:'AgNO₃',systematic:'нитрат серебра'},
+  {type:'inorganic',name:'поташ',aliases:[],formula:'K₂CO₃',systematic:'карбонат калия'},
+  {type:'inorganic',name:'кальцинированная сода',aliases:['стиральная сода'],formula:'Na₂CO₃',systematic:'карбонат натрия'},
+  {type:'inorganic',name:'кристаллическая сода',aliases:[],formula:'Na₂CO₃ · 10H₂O',systematic:'декагидрат карбоната натрия'},
+  {type:'inorganic',name:'питьевая сода',aliases:['пищевая сода'],formula:'NaHCO₃',systematic:'гидрокарбонат натрия'},
+  {type:'inorganic',name:'аммиачная селитра',aliases:['аммонийная селитра'],formula:'NH₄NO₃',systematic:'нитрат аммония'},
+  {type:'inorganic',name:'калийная селитра',aliases:['индийская селитра'],formula:'KNO₃',systematic:'нитрат калия'},
+  {type:'inorganic',name:'натриевая селитра',aliases:['чилийская селитра'],formula:'NaNO₃',systematic:'нитрат натрия'},
+  {type:'inorganic',name:'кальциевая селитра',aliases:['норвежская селитра'],formula:'Ca(NO₃)₂',systematic:'нитрат кальция'},
+  {type:'inorganic',name:'хлорная известь',aliases:['белильная известь'],formula:'Ca(OCl)Cl',systematic:'смешанная соль — хлорид-гипохлорит кальция'},
+  {type:'inorganic',name:'карбид кальция',aliases:[],formula:'CaC₂',systematic:'карбид кальция'},
+  {type:'inorganic',name:'карборунд',aliases:[],formula:'SiC',systematic:'карбид кремния'},
+  {type:'inorganic',name:'сулема',aliases:[],formula:'HgCl₂',systematic:'хлорид ртути(II)'},
+  {type:'inorganic',name:'киноварь',aliases:[],formula:'HgS',systematic:'сульфид ртути(II)'},
+  {type:'inorganic',name:'малахит',aliases:[],formula:'Cu₂CO₃(OH)₂',systematic:'основной карбонат меди(II)'},
+  {type:'inorganic',name:'криолит',aliases:[],formula:'Na₃[AlF₆]',systematic:'гексафтороалюминат натрия'},
+  {type:'inorganic',name:'бура',aliases:[],formula:'Na₂B₄O₇ · 10H₂O',systematic:'декагидрат тетрабората натрия'},
+  {type:'inorganic',name:'каолин',aliases:['каолинит','белая глина'],formula:'Al₂Si₂O₅(OH)₄',systematic:'слоистый алюмосиликат'},
+  {type:'inorganic',name:'боксит',aliases:[],formula:'Al₂O₃ · nH₂O',systematic:'гидратированный оксид алюминия'},
+  {type:'inorganic',name:'жидкое стекло',aliases:['растворимое стекло'],formula:'Na₂SiO₃ (водный раствор)',systematic:'водный раствор силиката натрия'},
+  {type:'inorganic',name:'пергидроль',aliases:[],formula:'H₂O₂ (30%-ный раствор)',systematic:'концентрированный водный раствор пероксида водорода'},
+  {type:'inorganic',name:'синильная кислота',aliases:[],formula:'HCN (водный раствор)',systematic:'раствор циановодорода'},
+  {type:'inorganic',name:'марганцовка',aliases:['перманганат калия'],formula:'KMnO₄',systematic:'перманганат калия'},
+  {type:'inorganic',name:'сильвинит',aliases:[],formula:'NaCl · KCl',systematic:'природная смесь хлорида натрия и хлорида калия'},
+  {type:'inorganic',name:'алюмокалиевые квасцы',aliases:['калиево-алюминиевые квасцы'],formula:'KAl(SO₄)₂ · 12H₂O',systematic:'додекагидрат двойного сульфата калия и алюминия'},
+  {type:'inorganic',name:'соль мора',aliases:['соль мора'],formula:'(NH₄)₂Fe(SO₄)₂ · 6H₂O',systematic:'гексагидрат двойного сульфата аммония и железа(II)'},
+  {type:'inorganic',name:'свинцовый сахар',aliases:[],formula:'Pb(CH₃COO)₂ · 3H₂O',systematic:'тригидрат ацетата свинца(II)'},
+  {type:'inorganic',name:'асбест',aliases:[],formula:'3MgO · CaO · 4SiO₂',systematic:'природный магниево-кальциевый силикат'},
+  {type:'inorganic',name:'натронная известь',aliases:[],formula:'2CaO + NaOH',systematic:'смесь оксида кальция и гидроксида натрия'},
+  {type:'inorganic',name:'купоросное масло',aliases:[],formula:'H₂SO₄ (91–92%-ная)',systematic:'концентрированная серная кислота'},
+  {type:'inorganic',name:'наждак',aliases:[],formula:'Al₂O₃ (с примесями)',systematic:'корундовый минерал с примесями'},
+  {type:'inorganic',name:'сажа белая',aliases:[],formula:'SiO₂ (аморфный)',systematic:'аморфный диоксид кремния'},
+  {type:'inorganic',name:'тальк',aliases:[],formula:'Mg₃Si₄O₁₀(OH)₂',systematic:'водный силикат магния'},
+  {type:'inorganic',name:'силан',aliases:[],formula:'SiH₄',systematic:'тетрагидрид кремния'},
+  {type:'inorganic',name:'фосфин',aliases:[],formula:'PH₃',systematic:'гидрид фосфора'},
+  {type:'inorganic',name:'фосген',aliases:[],formula:'COCl₂',systematic:'дихлорангидрид угольной кислоты'},
+  {type:'inorganic',name:'цинковая обманка',aliases:['сфалерит'],formula:'ZnS',systematic:'сульфид цинка'},
+  {type:'inorganic',name:'железная окалина',aliases:['магнетит'],formula:'Fe₃O₄',systematic:'смешанный оксид железа(II,III)'},
+  {type:'inorganic',name:'пиролюзит',aliases:[],formula:'MnO₂',systematic:'оксид марганца(IV)'},
+  {type:'inorganic',name:'барит',aliases:[],formula:'BaSO₄',systematic:'сульфат бария'},
+  {type:'inorganic',name:'галенит',aliases:[],formula:'PbS',systematic:'сульфид свинца(II)'},
+
+  // ОРГАНИЧЕСКИЕ ВЕЩЕСТВА: углеводороды и арены
+  {type:'organic',name:'болотный газ',aliases:['рудничный газ','метан'],formula:'CH₄',smiles:'[CH4]',systematic:'метан'},
+  {type:'organic',name:'этилен',aliases:['этен'],formula:'CH₂=CH₂',smiles:'C=C',systematic:'этен'},
+  {type:'organic',name:'пропилен',aliases:['пропен'],formula:'CH₃–CH=CH₂',smiles:'CC=C',systematic:'пропен'},
+  {type:'organic',name:'ацетилен',aliases:['этин'],formula:'HC≡CH',smiles:'C#C',systematic:'этин'},
+  {type:'organic',name:'дивинил',aliases:['бутадиен-1,3','бутадиен'],formula:'CH₂=CH–CH=CH₂',smiles:'C=CC=C',systematic:'бута-1,3-диен'},
+  {type:'organic',name:'изопрен',aliases:[],formula:'CH₂=C(CH₃)–CH=CH₂',smiles:'CC(=C)C=C',systematic:'2-метилбута-1,3-диен'},
+  {type:'organic',name:'хлоропрен',aliases:[],formula:'CH₂=C(Cl)–CH=CH₂',smiles:'C=C(Cl)C=C',systematic:'2-хлорбута-1,3-диен'},
+  {type:'organic',name:'изобутан',aliases:['2-метилпропан'],formula:'(CH₃)₃CH',smiles:'CC(C)C',systematic:'2-метилпропан'},
+  {type:'organic',name:'изопентан',aliases:['2-метилбутан'],formula:'(CH₃)₂CH–CH₂–CH₃',smiles:'CC(C)CC',systematic:'2-метилбутан'},
+  {type:'organic',name:'неопентан',aliases:['2,2-диметилпропан'],formula:'C(CH₃)₄',smiles:'CC(C)(C)C',systematic:'2,2-диметилпропан'},
+  {type:'organic',name:'изооктан',aliases:['2,2,4-триметилпентан'],formula:'(CH₃)₃C–CH₂–CH(CH₃)–CH₃',smiles:'CC(C)CC(C)(C)C',systematic:'2,2,4-триметилпентан'},
+  {type:'organic',name:'изобутилен',aliases:['2-метилпропен'],formula:'CH₂=C(CH₃)₂',smiles:'CC(=C)C',systematic:'2-метилпропен'},
+  {type:'organic',name:'бензол',aliases:[],formula:'C₆H₆',smiles:'c1ccccc1',systematic:'бензол'},
+  {type:'organic',name:'толуол',aliases:['метилбензол'],formula:'C₆H₅–CH₃',smiles:'Cc1ccccc1',systematic:'метилбензол'},
+  {type:'organic',name:'о-ксилол',aliases:['орто-ксилол','1,2-диметилбензол'],formula:'1,2-(CH₃)₂C₆H₄',smiles:'Cc1ccccc1C',systematic:'1,2-диметилбензол'},
+  {type:'organic',name:'м-ксилол',aliases:['мета-ксилол','1,3-диметилбензол'],formula:'1,3-(CH₃)₂C₆H₄',smiles:'Cc1cccc(C)c1',systematic:'1,3-диметилбензол'},
+  {type:'organic',name:'п-ксилол',aliases:['пара-ксилол','1,4-диметилбензол'],formula:'1,4-(CH₃)₂C₆H₄',smiles:'Cc1ccc(C)cc1',systematic:'1,4-диметилбензол'},
+  {type:'organic',name:'кумол',aliases:['изопропилбензол'],formula:'C₆H₅–CH(CH₃)₂',smiles:'CC(C)c1ccccc1',systematic:'изопропилбензол'},
+  {type:'organic',name:'стирол',aliases:['винилбензол'],formula:'C₆H₅–CH=CH₂',smiles:'C=Cc1ccccc1',systematic:'винилбензол'},
+  {type:'organic',name:'нафталин',aliases:[],formula:'C₁₀H₈',smiles:'c1ccc2ccccc2c1',systematic:'нафталин'},
+
+  // ОРГАНИЧЕСКИЕ ВЕЩЕСТВА: спирты, фенолы, альдегиды, кетоны
+  {type:'organic',name:'метиловый спирт',aliases:['метанол'],formula:'CH₃OH',smiles:'CO',systematic:'метанол'},
+  {type:'organic',name:'этиловый спирт',aliases:['этанол'],formula:'C₂H₅OH',smiles:'CCO',systematic:'этанол'},
+  {type:'organic',name:'изопропиловый спирт',aliases:['изопропанол','пропанол-2'],formula:'(CH₃)₂CHOH',smiles:'CC(O)C',systematic:'пропан-2-ол'},
+  {type:'organic',name:'этиленгликоль',aliases:['этандиол-1,2'],formula:'HO–CH₂–CH₂–OH',smiles:'OCCO',systematic:'этан-1,2-диол'},
+  {type:'organic',name:'глицерин',aliases:['глицерол','пропантриол-1,2,3'],formula:'C₃H₅(OH)₃',smiles:'OCC(O)CO',systematic:'пропан-1,2,3-триол'},
+  {type:'organic',name:'карболовая кислота',aliases:['фенол'],formula:'C₆H₅OH',smiles:'Oc1ccccc1',systematic:'гидроксибензол'},
+  {type:'organic',name:'формальдегид',aliases:['метаналь','муравьиный альдегид'],formula:'HCHO',smiles:'C=O',systematic:'метаналь'},
+  {type:'organic',name:'формалин',aliases:[],formula:'HCHO (водный раствор)',systematic:'водный раствор формальдегида'},
+  {type:'organic',name:'уксусный альдегид',aliases:['ацетальдегид','этаналь'],formula:'CH₃CHO',smiles:'CC=O',systematic:'этаналь'},
+  {type:'organic',name:'ацетон',aliases:['диметилкетон','пропанон'],formula:'CH₃–CO–CH₃',smiles:'CC(=O)C',systematic:'пропанон'},
+  {type:'organic',name:'акролеин',aliases:['пропеналь'],formula:'CH₂=CH–CHO',smiles:'C=CC=O',systematic:'проп-2-еналь'},
+  {type:'organic',name:'анилин',aliases:['фениламин','аминобензол'],formula:'C₆H₅NH₂',smiles:'Nc1ccccc1',systematic:'фениламин'},
+
+  // ОРГАНИЧЕСКИЕ ВЕЩЕСТВА: карбоновые кислоты и производные
+  {type:'organic',name:'муравьиная кислота',aliases:['метановая кислота'],formula:'HCOOH',smiles:'C(=O)O',systematic:'метановая кислота'},
+  {type:'organic',name:'уксусная кислота',aliases:['этановая кислота'],formula:'CH₃COOH',smiles:'CC(=O)O',systematic:'этановая кислота'},
+  {type:'organic',name:'пропионовая кислота',aliases:['пропановая кислота'],formula:'C₂H₅COOH',smiles:'CCC(=O)O',systematic:'пропановая кислота'},
+  {type:'organic',name:'масляная кислота',aliases:['бутановая кислота'],formula:'C₃H₇COOH',smiles:'CCCC(=O)O',systematic:'бутановая кислота'},
+  {type:'organic',name:'валериановая кислота',aliases:['пентановая кислота'],formula:'C₄H₉COOH',smiles:'CCCCC(=O)O',systematic:'пентановая кислота'},
+  {type:'organic',name:'капроновая кислота',aliases:['гексановая кислота'],formula:'C₅H₁₁COOH',smiles:'CCCCCC(=O)O',systematic:'гексановая кислота'},
+  {type:'organic',name:'щавелевая кислота',aliases:['этандиовая кислота'],formula:'HOOC–COOH',smiles:'O=C(O)C(=O)O',systematic:'этандиовая кислота'},
+  {type:'organic',name:'малоновая кислота',aliases:['пропандиовая кислота'],formula:'HOOC–CH₂–COOH',smiles:'O=C(O)CC(=O)O',systematic:'пропандиовая кислота'},
+  {type:'organic',name:'янтарная кислота',aliases:['бутандиовая кислота'],formula:'HOOC–(CH₂)₂–COOH',smiles:'O=C(O)CCC(=O)O',systematic:'бутандиовая кислота'},
+  {type:'organic',name:'акриловая кислота',aliases:['пропеновая кислота'],formula:'CH₂=CH–COOH',smiles:'C=CC(=O)O',systematic:'пропеновая кислота'},
+  {type:'organic',name:'метакриловая кислота',aliases:['2-метилпропеновая кислота'],formula:'CH₂=C(CH₃)–COOH',smiles:'C=C(C)C(=O)O',systematic:'2-метилпропеновая кислота'},
+  {type:'organic',name:'молочная кислота',aliases:['2-гидроксипропановая кислота'],formula:'CH₃–CH(OH)–COOH',smiles:'CC(O)C(=O)O',systematic:'2-гидроксипропановая кислота'},
+  {type:'organic',name:'винная кислота',aliases:['тартаровая кислота'],formula:'HOOC–CH(OH)–CH(OH)–COOH',smiles:'O=C(O)C(O)C(O)C(=O)O',systematic:'2,3-дигидроксибутандиовая кислота'},
+  {type:'organic',name:'лимонная кислота',aliases:['цитратная кислота'],formula:'HOOC–CH₂–C(OH)(COOH)–CH₂–COOH',smiles:'O=C(O)CC(O)(CC(=O)O)C(=O)O',systematic:'2-гидроксипропан-1,2,3-трикарбоновая кислота'},
+  {type:'organic',name:'бензойная кислота',aliases:[],formula:'C₆H₅COOH',smiles:'O=C(O)c1ccccc1',systematic:'бензолкарбоновая кислота'},
+  {type:'organic',name:'салициловая кислота',aliases:['2-гидроксибензойная кислота'],formula:'HO–C₆H₄–COOH',smiles:'O=C(O)c1ccccc1O',systematic:'2-гидроксибензойная кислота'},
+  {type:'organic',name:'олеиновая кислота',aliases:[],formula:'C₁₇H₃₃COOH',smiles:'CCCCCCCC/C=C\\CCCCCCCC(=O)O',systematic:'цис-октадец-9-еновая кислота'},
+  {type:'organic',name:'пальмитиновая кислота',aliases:[],formula:'C₁₅H₃₁COOH',smiles:'CCCCCCCCCCCCCCCC(=O)O',systematic:'гексадекановая кислота'},
+  {type:'organic',name:'стеариновая кислота',aliases:[],formula:'C₁₇H₃₅COOH',smiles:'CCCCCCCCCCCCCCCCCC(=O)O',systematic:'октадекановая кислота'},
+  {type:'organic',name:'метилацетат',aliases:['метилэтаноат'],formula:'CH₃COOCH₃',smiles:'COC(=O)C',systematic:'метиловый эфир этановой кислоты'},
+  {type:'organic',name:'этилацетат',aliases:['этилэтаноат'],formula:'CH₃COOC₂H₅',smiles:'CCOC(=O)C',systematic:'этиловый эфир этановой кислоты'},
+  {type:'organic',name:'метилакрилат',aliases:['метиловый эфир акриловой кислоты'],formula:'CH₂=CH–COOCH₃',smiles:'C=CC(=O)OC',systematic:'метилпропеноат'},
+  {type:'organic',name:'метилметакрилат',aliases:['метиловый эфир метакриловой кислоты'],formula:'CH₂=C(CH₃)–COOCH₃',smiles:'C=C(C)C(=O)OC',systematic:'метил-2-метилпропеноат'},
+  {type:'organic',name:'терефталевая кислота',aliases:['1,4-бензолдикарбоновая кислота'],formula:'HOOC–C₆H₄–COOH (пара-) ',smiles:'O=C(O)c1ccc(cc1)C(=O)O',systematic:'бензол-1,4-дикарбоновая кислота'},
+  {type:'organic',name:'хлороформ',aliases:['трихлорметан'],formula:'CHCl₃',smiles:'ClC(Cl)Cl',systematic:'трихлорметан'},
+  {type:'organic',name:'гексахлоран',aliases:['гексахлорциклогексан'],formula:'C₆H₆Cl₆',systematic:'гексахлорциклогексан (смесь изомеров)'},
+  {type:'organic',name:'ацетат',aliases:['этаноат'],formula:'CH₃COO⁻',systematic:'анион уксусной кислоты'},
+  {type:'organic',name:'формиат',aliases:['метаноат'],formula:'HCOO⁻',systematic:'анион муравьиной кислоты'},
+  {type:'organic',name:'ацетатное волокно',aliases:['триацетат целлюлозы'],formula:'[C₆H₇O₂(OCOCH₃)₃]ₙ',systematic:'триацетилцеллюлоза'},
+  {type:'organic',name:'изопреновый каучук',aliases:[],formula:'[–CH₂–C(CH₃)=CH–CH₂–]ₙ',systematic:'полимер изопрена'},
+  {type:'organic',name:'хлоропреновый каучук',aliases:[],formula:'[–CH₂–C(Cl)=CH–CH₂–]ₙ',systematic:'полимер хлоропрена'},
+  {type:'organic',name:'метилформиат',aliases:['метилметаноат'],formula:'HCOOCH₃',smiles:'COC=O',systematic:'метиловый эфир метановой кислоты'},
+  {type:'organic',name:'этилформиат',aliases:['этилметаноат'],formula:'HCOOC₂H₅',smiles:'CCOC=O',systematic:'этиловый эфир метановой кислоты'},
+
+  // ОРГАНИЧЕСКИЕ ВЕЩЕСТВА: углеводы и полимеры
+  {type:'organic',name:'виноградный сахар',aliases:['глюкоза'],formula:'CHO–(CHOH)₄–CH₂OH',systematic:'глюкоза (альдогексоза)'},
+  {type:'organic',name:'фруктовый сахар',aliases:['фруктоза'],formula:'CH₂OH–CO–(CHOH)₃–CH₂OH',systematic:'фруктоза (кетогексоза)'},
+  {type:'organic',name:'тростниковый сахар',aliases:['свекловичный сахар','сахароза'],formula:'C₁₂H₂₂O₁₁',systematic:'сахароза'},
+  {type:'organic',name:'молочный сахар',aliases:['лактоза'],formula:'галактоза + глюкоза',systematic:'лактоза'},
+  {type:'organic',name:'солодовый сахар',aliases:['мальтоза'],formula:'глюкоза + глюкоза',systematic:'мальтоза'},
+  {type:'organic',name:'крахмал',aliases:[],formula:'(C₆H₁₀O₅)ₙ',systematic:'полисахарид α-глюкозы'},
+  {type:'organic',name:'клетчатка',aliases:['целлюлоза'],formula:'(C₆H₁₀O₅)ₙ',systematic:'полисахарид β-глюкозы'},
+  {type:'organic',name:'капрон',aliases:[],formula:'[–NH–(CH₂)₅–CO–]ₙ',systematic:'полиамид-6'},
+  {type:'organic',name:'лавсан',aliases:['полиэстер'],formula:'[–O–CH₂–CH₂–O–CO–C₆H₄–CO–]ₙ',systematic:'полиэтилентерефталат'},
+  {type:'organic',name:'органическое стекло',aliases:['плексиглас'],formula:'[–CH₂–C(CH₃)(COOCH₃)–]ₙ',systematic:'полиметилметакрилат'},
+  {type:'organic',name:'мочевина',aliases:['карбамид'],formula:'CO(NH₂)₂',systematic:'диамид угольной кислоты'}
+];
+
+let selectedFilter = 'all';
+let deck = [], deckIndex = 0, current = null, checked = false, revealed = false;
+let streak = 0, correct = 0, total = 0;
+let progress = loadProgress();
+
+function normalize(s){return String(s).toLowerCase().replace(/ё/g,'е').replace(/й/g,'й').replace(/[^a-zа-я0-9]/g,'');}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function loadProgress(){try{return JSON.parse(localStorage.getItem(PROGRESS_KEY)||'{"correct":0,"total":0,"bestStreak":0}')}catch{return {correct:0,total:0,bestStreak:0}}}
+function saveProgress(){try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(progress))}catch{}}
+function loadHistory(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]')}catch{return []}}
+function saveHistory(item){const h=loadHistory();h.unshift(item);if(h.length>250)h.length=250;try{localStorage.setItem(HISTORY_KEY,JSON.stringify(h))}catch{}}
+function getPool(){return COMPOUNDS.filter(x=>selectedFilter==='all'||(selectedFilter==='organic'?x.type==='organic':x.type!=='organic'))}
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+function updatePoolCount(){$('pool-count').textContent=`В выбранной подборке — ${getPool().length} заданий`}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id))}
+function updateStats(){const acc=total?Math.round(correct/total*100):0;$('stats').textContent=`🔥 ${streak} · ${correct}/${total}${total?` (${acc}%)`:''}`}
+function renderCompound(){
+  const wrap=$('formula-wrap'), svg=$('formula-svg'), text=$('formula-text'), caption=$('formula-caption');
+  wrap.classList.toggle('inorganic-view',current.type==='inorganic');
+  wrap.classList.toggle('mixture-view',current.type==='mixture');
+  svg.innerHTML='';svg.hidden=true;text.hidden=false;text.textContent=current.formula;caption.textContent='';
+  if(current.smiles && typeof SmilesDrawer!=='undefined'){
+    try{
+      SmilesDrawer.parse(current.smiles,tree=>{
+        const w=$('formula-wrap').clientWidth,h=$('formula-wrap').clientHeight;
+        if(!w||!h)return;
+        svg.innerHTML='';
+        const drawer=new SmilesDrawer.SvgDrawer({width:w,height:h,padding:30,bondThickness:2});
+        drawer.draw(tree,svg,'light');
+        svg.hidden=false;text.hidden=true;
+      },err=>{console.warn('Не удалось нарисовать структуру:',err);});
+    }catch(e){console.warn(e)}
+  }
+  if(current.type==='mixture') caption.textContent='Смесь веществ';
+  else if(current.type==='inorganic') caption.textContent='Неорганическое вещество';
+  else if(!current.smiles) caption.textContent='Сокращённая структурная / молекулярная запись';
+}
+function nextTask(){
+  const pool=getPool();
+  if(!pool.length){alert('В этой категории пока нет заданий.');return}
+  if(deckIndex>=deck.length){deck=shuffle(pool);deckIndex=0;if(deck.length>1&&deck[0]===current)[deck[0],deck[1]]=[deck[1],deck[0]]}
+  current=deck[deckIndex++];checked=false;revealed=false;
+  $('task-type').textContent=current.type==='organic'?'Органическое вещество':current.type==='mixture'?'Смесь':'Неорганическое вещество';
+  const input=$('answer-input');input.value='';input.className='';input.disabled=false;
+  $('check-btn').disabled=false;$('feedback').hidden=true;$('feedback').className='feedback';$('feedback').innerHTML='';
+  $('reveal-btn').disabled=false;updateStats();renderCompound();
+}
+function correctAnswers(){return [current.name,...(current.aliases||[])].map(normalize)}
+function checkAnswer(){
+  if(!current||checked)return;
+  const raw=$('answer-input').value.trim();
+  if(!raw){showFeedback('Введи название вещества.',false);return}
+  const ok=correctAnswers().includes(normalize(raw));
+  checked=true;total++;progress.total++;let correctAnswer=current.name;
+  if(ok){correct++;progress.correct++;streak++;if(streak>progress.bestStreak)progress.bestStreak=streak;$('answer-input').className='correct';showFeedback('✓ Верно!'+(current.systematic?`<br><strong>Систематическое название:</strong> ${esc(current.systematic)}`:''),true)}
+  else{streak=0;$('answer-input').className='wrong';showFeedback(`<strong>Правильный ответ:</strong> ${esc(correctAnswer)}${current.aliases?.length?`<br><strong>Также принимается:</strong> ${current.aliases.map(esc).join(', ')}`:''}<br><strong>Твой ответ:</strong> ${esc(raw)}`,false)}
+  $('answer-input').disabled=true;$('check-btn').disabled=true;$('reveal-btn').disabled=true;
+  saveProgress();saveHistory({type:current.type,name:current.name,formula:current.formula,userAnswer:raw,correctAnswer,correct:ok,systematic:current.systematic,timestamp:Date.now()});updateStats();
+}
+function showFeedback(html,ok){const f=$('feedback');f.innerHTML=html;f.className='feedback '+(ok?'correct':'wrong');f.hidden=false}
+function revealAnswer(){if(!current||revealed)return;revealed=true;$('answer-input').disabled=true;$('check-btn').disabled=true;const ans=`<strong>Ответ:</strong> ${esc(current.name)}${current.aliases?.length?`<br><strong>Допустимые варианты:</strong> ${current.aliases.map(esc).join(', ')}`:''}${current.systematic?`<br><strong>Систематическое название:</strong> ${esc(current.systematic)}`:''}`;showFeedback(ans,true);$('reveal-btn').disabled=true}
+function renderHistory(){const list=$('history-list'),h=loadHistory();list.innerHTML='';if(!h.length){list.innerHTML='<div style="text-align:center;color:var(--muted);padding:30px">История пуста</div>';$('history-stats').textContent='';return}const c=h.filter(x=>x.correct).length;$('history-stats').textContent=`${c}/${h.length} (${Math.round(c/h.length*100)}%)`;h.forEach(x=>{const el=document.createElement('div');el.className='history-item '+(x.correct?'correct':'wrong');const dt=new Date(x.timestamp);const time=`${String(dt.getDate()).padStart(2,'0')}.${String(dt.getMonth()+1).padStart(2,'0')} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;el.innerHTML=`<div class="history-mode">${x.type==='organic'?'Органика':x.type==='mixture'?'Смесь':'Неорганика'}</div><div class="history-task">${esc(x.name)} — ${esc(x.formula)}</div><div class="history-answer">${x.correct?'✓ Верно':`✗ Твой ответ: ${esc(x.userAnswer||'—')}<br>Правильно: ${esc(x.correctAnswer)}`}</div><div class="history-time">${time}</div>`;list.appendChild(el)})}
+
+document.querySelectorAll('#filters .chip').forEach(btn=>btn.addEventListener('click',()=>{selectedFilter=btn.dataset.filter;document.querySelectorAll('#filters .chip').forEach(b=>b.classList.toggle('active',b===btn));deck=[];deckIndex=0;updatePoolCount()}));
+$('start-btn').addEventListener('click',()=>{streak=0;correct=0;total=0;deck=shuffle(getPool());deckIndex=0;showScreen('task-screen');requestAnimationFrame(()=>requestAnimationFrame(nextTask))});
+$('back-btn').addEventListener('click',()=>showScreen('menu-screen'));
+$('check-btn').addEventListener('click',checkAnswer);
+$('answer-input').addEventListener('keydown',e=>{if(e.key==='Enter')checkAnswer()});
+$('next-btn').addEventListener('click',nextTask);
+$('reveal-btn').addEventListener('click',revealAnswer);
+$('history-btn').addEventListener('click',()=>{renderHistory();showScreen('history-screen')});
+$('history-back-btn').addEventListener('click',()=>showScreen('menu-screen'));
+$('history-clear').addEventListener('click',()=>{if(confirm('Очистить всю историю?')){try{localStorage.removeItem(HISTORY_KEY)}catch{}renderHistory()}});
+let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if($('task-screen').classList.contains('active')&&current)renderCompound()},180)});
+window.addEventListener('orientationchange',()=>setTimeout(()=>{if($('task-screen').classList.contains('active')&&current)renderCompound()},250));
+updatePoolCount();
+</script>
+</body>
+</html>
