@@ -480,24 +480,73 @@ function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.fl
 function updatePoolCount(){$('pool-count').textContent=`В выбранной подборке — ${getPool().length} заданий`}
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id))}
 function updateStats(){const acc=total?Math.round(correct/total*100):0;$('stats').textContent=`🔥 ${streak} · ${correct}/${total}${total?` (${acc}%)`:''}`}
+// Номер последнего рендера защищает от ситуации, когда асинхронная
+// отрисовка предыдущей органической молекулы завершилась уже после перехода к следующей.
+let formulaRenderToken = 0;
 function renderCompound(){
+  const renderToken = ++formulaRenderToken;
   const svg=$('formula-svg'), text=$('formula-text'), caption=$('formula-caption');
-  svg.innerHTML='';svg.hidden=true;text.hidden=false;text.textContent=current.formula;caption.textContent='';
-  if(current.smiles && typeof SmilesDrawer!=='undefined'){
-    try{
-      SmilesDrawer.parse(current.smiles,tree=>{
-        const w=$('formula-wrap').clientWidth,h=$('formula-wrap').clientHeight;
-        if(!w||!h)return;
-        svg.innerHTML='';
-        const drawer=new SmilesDrawer.SvgDrawer({width:w,height:h,padding:30,bondThickness:2});
-        drawer.draw(tree,svg,'light');
-        svg.hidden=false;text.hidden=true;
-      },err=>{console.warn('Не удалось нарисовать структуру:',err);});
-    }catch(e){console.warn(e)}
-  }
+  const fallbackText = current && current.formula ? current.formula : 'Формула не указана';
+
+  // Сначала всегда показываем формулу обычным текстом. Скелетная структура
+  // заменит её только после успешной отрисовки SVG.
+  svg.innerHTML='';
+  svg.hidden=true;
+  text.hidden=false;
+  text.textContent=fallbackText;
+  caption.textContent='';
+
   if(current.type==='mixture') caption.textContent='Смесь веществ';
   else if(current.type==='inorganic') caption.textContent='Неорганическое вещество';
-  else if(!current.smiles) caption.textContent='Сокращённая структурная / молекулярная запись';
+  else caption.textContent='Органическое вещество';
+
+  const showFallback = () => {
+    if(renderToken !== formulaRenderToken) return;
+    svg.innerHTML='';
+    svg.hidden=true;
+    text.hidden=false;
+    text.textContent=fallbackText;
+    if(current.type==='organic') caption.textContent='Сокращённая структурная формула';
+  };
+
+  // SMILES — улучшенное представление для органики. Если библиотека не загрузилась,
+  // структура некорректна или SVG не удалось нарисовать, остаётся видимая формула.
+  if(current.type==='organic' && current.smiles){
+    if(typeof SmilesDrawer==='undefined' || !SmilesDrawer || !SmilesDrawer.SvgDrawer){
+      caption.textContent='Сокращённая структурная формула';
+      return;
+    }
+    try{
+      SmilesDrawer.parse(current.smiles, tree=>{
+        if(renderToken !== formulaRenderToken) return;
+        const wrap=$('formula-wrap');
+        const w=wrap.clientWidth, h=wrap.clientHeight;
+        if(!w || !h){ showFallback(); return; }
+        try{
+          svg.innerHTML='';
+          svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+          svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+          const drawer=new SmilesDrawer.SvgDrawer({width:w,height:h,padding:30,bondThickness:2});
+          drawer.draw(tree,svg,'light');
+          const hasDrawing=svg.querySelector('path,line,polygon,polyline,circle,ellipse,text');
+          if(!hasDrawing){ showFallback(); return; }
+          svg.hidden=false;
+          text.hidden=true;
+        }catch(drawError){
+          console.warn('Не удалось вывести SVG структуры:',drawError);
+          showFallback();
+        }
+      }, err=>{
+        console.warn('Не удалось разобрать SMILES:',err);
+        showFallback();
+      });
+    }catch(e){
+      console.warn('Ошибка отрисовки структуры:',e);
+      showFallback();
+    }
+  } else if(current.type==='organic') {
+    caption.textContent='Сокращённая структурная формула';
+  }
 }
 function nextTask(){
   const pool=getPool();
