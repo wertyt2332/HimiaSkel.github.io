@@ -319,8 +319,13 @@ h2 { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform
     </button>
     <button class="mode-card" data-mode="naming">
       <div class="mode-icon">🔤</div>
-      <div class="mode-title">Название</div>
-      <div class="mode-desc">Определи название по скелетной формуле</div>
+      <div class="mode-title">Название по ИЮПАК</div>
+      <div class="mode-desc">Определи систематическое название по скелетной формуле</div>
+    </button>
+    <button class="mode-card" data-mode="trivial">
+      <div class="mode-icon">🏷️</div>
+      <div class="mode-title">Тривиальные названия</div>
+      <div class="mode-desc">Вспоминай общепринятые названия соединений</div>
     </button>
     <button class="mode-card" data-mode="conditions" style="grid-column: span 2;">
       <div class="mode-icon">⚡</div>
@@ -418,7 +423,7 @@ h2 { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform
     <div class="stats" id="naming-stats"></div>
   </div>
   <div class="task-card naming-card">
-    <div class="task-label">Назови соединение по ИЮПАК:</div>
+    <div class="task-label" id="naming-task-label">Назови соединение по ИЮПАК:</div>
   </div>
   <div id="naming-svg-wrap"><svg id="naming-svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
   <div class="balance-input-wrap">
@@ -1303,7 +1308,11 @@ $('start-btn').addEventListener('click', () => {
       setupNotesCanvas();
       nextBalanceTask();
     }));
-  } else if (state.mode === 'naming') {
+  } else if (state.mode === 'naming' || state.mode === 'trivial') {
+    if (state.mode === 'trivial' && !getTrivialNamingPool().length) {
+      alert('В выбранных категориях пока нет соединений с тривиальными названиями. Выбери другие категории.');
+      return;
+    }
     showScreen('naming-screen');
     requestAnimationFrame(() => requestAnimationFrame(nextNamingTask));
   } else if (state.mode === 'conditions') {
@@ -1955,23 +1964,150 @@ const NAMING_SMILES_OVERRIDE = {
   'C': '[CH4]', 'CC': '[CH3][CH3]', 'C=C': '[CH2]=[CH2]',
   'C#C': '[CH]#[CH]', 'CO': '[CH3][OH]', 'C=O': '[CH2]=O',
 };
+/* Тривиальные названия: в пул попадают только соединения с явно заданным
+   общепринятым названием. Первое значение — основной ответ, остальные —
+   допустимые общеупотребительные варианты. */
+const TRIVIAL_NAMES_BY_NAME = {
+  // Алканы
+  '2-Метилпропан': { name: 'изобутан' },
+  '2-Метилбутан': { name: 'изопентан' },
+  '2,2-Диметилпропан': { name: 'неопентан' },
+  '2,2,4-Триметилпентан (изооктан)': { name: 'изооктан' },
+
+  // Алкены и диены
+  'Этен': { name: 'этилен' },
+  'Пропен': { name: 'пропилен' },
+  '2-Метилпропен': { name: 'изобутилен' },
+  'Бутадиен-1,3': { name: 'дивинил', aliases: ['бутадиен'] },
+  '2-Метилбутадиен-1,3 (изопрен)': { name: 'изопрен' },
+
+  // Алкины
+  'Этин': { name: 'ацетилен' },
+
+  // Арены
+  'Толуол (метилбензол)': { name: 'толуол' },
+  'Изопропилбензол (кумол)': { name: 'кумол' },
+  'о-Ксилол (1,2-диметилбензол)': { name: 'орто-ксилол', aliases: ['о-ксилол'] },
+  'м-Ксилол (1,3-диметилбензол)': { name: 'мета-ксилол', aliases: ['м-ксилол'] },
+  'п-Ксилол (1,4-диметилбензол)': { name: 'пара-ксилол', aliases: ['п-ксилол'] },
+  '1,3,5-Триметилбензол (мезитилен)': { name: 'мезитилен' },
+  'Стирол (винилбензол)': { name: 'стирол' },
+  'Нафталин': { name: 'нафталин' },
+  'Бифенил': { name: 'бифенил' },
+
+  // Спирты и фенолы
+  'Метанол': { name: 'метиловый спирт' },
+  'Этанол': { name: 'этиловый спирт' },
+  'Пропанол-2': { name: 'изопропиловый спирт' },
+  '2-Метилпропанол-1': { name: 'изобутиловый спирт' },
+  '2-Метилпропанол-2': { name: 'трет-бутиловый спирт', aliases: ['трет бутиловый спирт'] },
+  'Этандиол-1,2 (этиленгликоль)': { name: 'этиленгликоль' },
+  'Пропантриол-1,2,3 (глицерин)': { name: 'глицерин', aliases: ['глицерол'] },
+  'Фенол': { name: 'фенол' },
+  'о-Крезол (2-метилфенол)': { name: 'орто-крезол', aliases: ['о-крезол'] },
+  'м-Крезол (3-метилфенол)': { name: 'мета-крезол', aliases: ['м-крезол'] },
+  'п-Крезол (4-метилфенол)': { name: 'пара-крезол', aliases: ['п-крезол'] },
+
+  // Простые эфиры
+  'Диэтиловый эфир': { name: 'диэтиловый эфир' },
+  'Метилфениловый эфир (анизол)': { name: 'анизол' },
+  'Этилфениловый эфир (фенетол)': { name: 'фенетол' },
+  'Тетрагидрофуран (ТГФ)': { name: 'тетрагидрофуран', aliases: ['тгф'] },
+
+  // Альдегиды и кетоны
+  'Метаналь (формальдегид)': { name: 'формальдегид' },
+  'Этаналь (ацетальдегид)': { name: 'ацетальдегид' },
+  'Пропеналь (акролеин)': { name: 'акролеин' },
+  'Бензальдегид': { name: 'бензальдегид' },
+  'Пропанон (ацетон)': { name: 'ацетон' },
+  'Ацетофенон': { name: 'ацетофенон' },
+
+  // Карбоновые кислоты
+  'Метановая кислота (муравьиная)': { name: 'муравьиная кислота' },
+  'Этановая кислота (уксусная)': { name: 'уксусная кислота' },
+  'Пропановая кислота': { name: 'пропионовая кислота' },
+  'Бутановая кислота (масляная)': { name: 'масляная кислота' },
+  'Пентановая кислота (валериановая)': { name: 'валериановая кислота' },
+  'Гексановая кислота (капроновая)': { name: 'капроновая кислота' },
+  'Пропеновая кислота (акриловая)': { name: 'акриловая кислота' },
+  'Этандиовая кислота (щавелевая)': { name: 'щавелевая кислота' },
+  'Пропандиовая кислота (малоновая)': { name: 'малоновая кислота' },
+  'Бутандиовая кислота (янтарная)': { name: 'янтарная кислота' },
+  '2-Гидроксиэтановая (гликолевая)': { name: 'гликолевая кислота' },
+  '2-Гидроксипропановая (молочная)': { name: 'молочная кислота' },
+  'Бензойная кислота': { name: 'бензойная кислота' },
+  '2-Гидроксибензойная (салициловая)': { name: 'салициловая кислота' },
+
+  // Сложные эфиры
+  'Метилметаноат': { name: 'метилформиат' },
+  'Метилэтаноат': { name: 'метилацетат' },
+  'Этилметаноат': { name: 'этилформиат' },
+  'Этилэтаноат': { name: 'этилацетат' },
+  'Пропилэтаноат': { name: 'пропилацетат' },
+  'Бутилэтаноат': { name: 'бутилацетат' },
+
+  // Амины и аминокислоты
+  'Анилин (фениламин)': { name: 'анилин' },
+  'о-Толуидин (2-метиланилин)': { name: 'орто-толуидин', aliases: ['о-толуидин'] },
+  'Глицин': { name: 'глицин' },
+  'Аланин': { name: 'аланин' },
+  'Валин': { name: 'валин' },
+  'Лейцин': { name: 'лейцин' },
+  'Изолейцин': { name: 'изолейцин' },
+  'Серин': { name: 'серин' },
+  'Треонин': { name: 'треонин' },
+  'Цистеин': { name: 'цистеин' },
+  'Метионин': { name: 'метионин' },
+  'Фенилаланин': { name: 'фенилаланин' },
+  'Тирозин': { name: 'тирозин' },
+  'Аспарагиновая кислота': { name: 'аспарагиновая кислота' },
+  'Глутаминовая кислота': { name: 'глутаминовая кислота' },
+  'Лизин': { name: 'лизин' },
+
+  // Галогенопроизводные
+  'Трихлорметан (хлороформ)': { name: 'хлороформ' },
+  'Тетрахлорметан': { name: 'четыреххлористый углерод', aliases: ['тетрахлорметан'] },
+  'Винилхлорид (хлорэтен)': { name: 'винилхлорид' },
+  'Бензилхлорид': { name: 'бензилхлорид' },
+};
+
 function getNamingPool() {
   const pool = [];
   for (const key of state.selectedClasses) if (COMPOUNDS[key]) pool.push(...COMPOUNDS[key]);
   if (!pool.length) for (const k of Object.keys(COMPOUNDS)) pool.push(...COMPOUNDS[k]);
   return pool;
 }
+function getTrivialNamingPool() {
+  const pool = [];
+  for (const key of state.selectedClasses) {
+    if (!COMPOUNDS[key]) continue;
+    for (const compound of COMPOUNDS[key]) {
+      const trivial = TRIVIAL_NAMES_BY_NAME[compound.name];
+      if (trivial) pool.push({ ...compound, trivialName: trivial.name, trivialAliases: trivial.aliases || [] });
+    }
+  }
+  return pool;
+}
 function nextNamingTask() {
-  const pool = getNamingPool();
-  if (!pool.length) return;
+  const pool = state.mode === 'trivial' ? getTrivialNamingPool() : getNamingPool();
+  if (!pool.length) {
+    state.namingTask = null;
+    $('naming-svg').innerHTML = '';
+    showNamingFeedback('В выбранных категориях нет заданий для этого режима.', false);
+    return;
+  }
   let cand, tries = 0;
   do { cand = pool[Math.floor(Math.random() * pool.length)]; tries++; }
   while (tries < 25 && state.namingTask && cand.name === state.namingTask.name);
   state.namingTask = cand;
   state.namingChecked = false;
+  const isTrivial = state.mode === 'trivial';
+  $('naming-task-label').textContent = isTrivial
+    ? 'Назови соединение тривиальным названием:'
+    : 'Назови соединение по ИЮПАК:';
   const inp = $('naming-input');
   inp.value = ''; inp.className = ''; inp.disabled = false;
-  inp.placeholder = 'Название соединения';
+  inp.placeholder = isTrivial ? 'Тривиальное название' : 'Название по ИЮПАК';
   $('naming-check').disabled = false;
   $('naming-feedback').hidden = true;
   $('naming-feedback').className = 'balance-feedback';
@@ -2003,8 +2139,11 @@ function checkNaming() {
   const input = $('naming-input').value.trim();
   if (!input) { showNamingFeedback('Введи название.', false); return; }
   const userNorm = normalizeName(input);
-  const acc = getAcceptableAnswers(task);
+  const acc = state.mode === 'trivial'
+    ? new Set([task.trivialName, ...(task.trivialAliases || [])].map(normalizeName))
+    : getAcceptableAnswers(task);
   const isCorrect = acc.has(userNorm);
+  const correctAnswer = state.mode === 'trivial' ? task.trivialName : task.name;
   state.namingChecked = true;
   state.total++;
   if (isCorrect) {
@@ -2016,7 +2155,7 @@ function checkNaming() {
     state.streak = 0;
     $('naming-input').className = 'wrong';
     showNamingFeedback(
-      `<strong>Правильный ответ:</strong> ${task.name}<br><strong>Твой ответ:</strong> ${input}`,
+      `<strong>Правильный ответ:</strong> ${escapeHtml(correctAnswer)}<br><strong>Твой ответ:</strong> ${escapeHtml(input)}`,
       false
     );
   }
@@ -2024,10 +2163,10 @@ function checkNaming() {
   $('naming-check').disabled = true;
   saveProgress();
   saveHistoryItem({
-    mode: 'Название',
-    task: task.name,
+    mode: state.mode === 'trivial' ? 'Тривиальные названия' : 'Название по ИЮПАК',
+    task: correctAnswer,
     userAnswer: input,
-    correctAnswer: task.name,
+    correctAnswer,
     correct: isCorrect,
     timestamp: Date.now(),
   });
