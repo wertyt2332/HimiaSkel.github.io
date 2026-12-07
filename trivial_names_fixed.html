@@ -35,6 +35,12 @@ h2{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;le
 #formula-wrap{flex:1 1 auto;width:100%;min-height:200px;position:relative;background:#fff;border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.06);overflow:hidden;display:flex;align-items:center;justify-content:center}
 #formula-svg{width:100%;height:100%;display:block;flex:1 1 100%;min-width:0}#formula-text:not([hidden]){display:flex;flex:1 1 100%;width:100%;height:100%;min-height:100%;min-width:0;margin:0 auto;align-items:center;justify-content:center;font-size:clamp(24px,6.5vw,46px);font-weight:650;letter-spacing:.4px;text-align:center;padding:22px;line-height:1.5;overflow-wrap:anywhere;word-break:normal;color:#111827}
 #formula-caption{position:absolute;bottom:10px;left:12px;right:12px;color:#9ca3af;text-align:center;font-size:11px}
+/* При успешно нарисованной органической структуре оставляем и формулу видимой:
+   даже если SVG-рендерер браузера не покажет линии, задание не будет пустым. */
+#formula-wrap.has-organic-structure{flex-direction:column}
+#formula-wrap.has-organic-structure #formula-svg{flex:1 1 0;width:100%;height:0;min-height:110px;min-width:0}
+#formula-wrap.has-organic-structure #formula-text:not([hidden]){flex:0 0 auto;width:100%;height:auto;min-height:0;margin:0;padding:5px 14px 8px;font-size:clamp(17px,4vw,23px);line-height:1.25;letter-spacing:0}
+#formula-wrap.has-organic-structure #formula-caption{position:static;padding:0 12px 9px}
 .input-wrap{display:flex;gap:8px;flex-shrink:0}
 #answer-input{flex:1;min-width:0;padding:12px 14px;border:2px solid var(--border);border-radius:12px;font-size:16px;outline:none;font-family:inherit;color:var(--text);background:#fff;user-select:text;-webkit-user-select:text}
 #answer-input:focus{border-color:var(--primary)}#answer-input.correct{border-color:var(--success);background:#f0fdf4}#answer-input.wrong{border-color:var(--error);background:#fef2f2}#answer-input:disabled{opacity:.75}
@@ -485,13 +491,15 @@ function updateStats(){const acc=total?Math.round(correct/total*100):0;$('stats'
 let formulaRenderToken = 0;
 function renderCompound(){
   const renderToken = ++formulaRenderToken;
-  const svg=$('formula-svg'), text=$('formula-text'), caption=$('formula-caption');
+  const wrap=$('formula-wrap'), svg=$('formula-svg'), text=$('formula-text'), caption=$('formula-caption');
   const fallbackText = current && current.formula ? current.formula : 'Формула не указана';
 
-  // Сначала всегда показываем формулу обычным текстом. Скелетная структура
-  // заменит её только после успешной отрисовки SVG.
+  // Никогда не скрываем текстовую формулу до тех пор, пока SVG действительно
+  // не отрисован. Она остаётся видимой и рядом с органической структурой.
+  wrap.classList.remove('has-organic-structure');
   svg.innerHTML='';
   svg.hidden=true;
+  svg.style.visibility='';
   text.hidden=false;
   text.textContent=fallbackText;
   caption.textContent='';
@@ -502,36 +510,60 @@ function renderCompound(){
 
   const showFallback = () => {
     if(renderToken !== formulaRenderToken) return;
+    wrap.classList.remove('has-organic-structure');
     svg.innerHTML='';
     svg.hidden=true;
+    svg.style.visibility='';
     text.hidden=false;
     text.textContent=fallbackText;
     if(current.type==='organic') caption.textContent='Сокращённая структурная формула';
   };
 
-  // SMILES — улучшенное представление для органики. Если библиотека не загрузилась,
-  // структура некорректна или SVG не удалось нарисовать, остаётся видимая формула.
   if(current.type==='organic' && current.smiles){
     if(typeof SmilesDrawer==='undefined' || !SmilesDrawer || !SmilesDrawer.SvgDrawer){
       caption.textContent='Сокращённая структурная формула';
-      return;
+      return; // Текстовая формула уже показана.
     }
     try{
       SmilesDrawer.parse(current.smiles, tree=>{
         if(renderToken !== formulaRenderToken) return;
-        const wrap=$('formula-wrap');
         const w=wrap.clientWidth, h=wrap.clientHeight;
         if(!w || !h){ showFallback(); return; }
         try{
           svg.innerHTML='';
+          svg.setAttribute('width',String(w));
+          svg.setAttribute('height',String(h));
           svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
           svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+          // SVG нужно сделать layout-видимым до draw(): некоторые версии
+          // SmilesDrawer некорректно рассчитывают геометрию у display:none SVG.
+          svg.hidden=false;
+          svg.style.visibility='hidden';
           const drawer=new SmilesDrawer.SvgDrawer({width:w,height:h,padding:30,bondThickness:2});
           drawer.draw(tree,svg,'light');
-          const hasDrawing=svg.querySelector('path,line,polygon,polyline,circle,ellipse,text');
-          if(!hasDrawing){ showFallback(); return; }
-          svg.hidden=false;
-          text.hidden=true;
+
+          const drawable=[...svg.querySelectorAll('path,line,polygon,polyline,circle,ellipse,text')];
+          let hasVisibleGeometry=false;
+          for(const node of drawable){
+            try{
+              const bb=node.getBBox();
+              if(Number.isFinite(bb.width) && Number.isFinite(bb.height) && (bb.width>0 || bb.height>0)){
+                hasVisibleGeometry=true;
+                break;
+              }
+            }catch(_){ /* Если getBBox не поддержан, проверим содержимое ниже. */ }
+          }
+          if(!hasVisibleGeometry){
+            hasVisibleGeometry=drawable.some(node=>node.tagName.toLowerCase()==='path' && (node.getAttribute('d')||'').length>0);
+          }
+          if(!hasVisibleGeometry){ showFallback(); return; }
+
+          // Оставляем формульную запись видимой под структурой — это и
+          // дополнительная подсказка, и страховка от пустого SVG на мобильных.
+          wrap.classList.add('has-organic-structure');
+          svg.style.visibility='visible';
+          text.hidden=false;
+          caption.textContent='Органическое вещество';
         }catch(drawError){
           console.warn('Не удалось вывести SVG структуры:',drawError);
           showFallback();
